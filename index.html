@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#070a12">
+<title>SUNSET CITY — Pixel Crime Simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a12'/%3E%3Crect x='4' y='14' width='24' height='6' fill='%233df0ff'/%3E%3Crect x='8' y='8' width='16' height='5' fill='%23ff3d8b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="Sunset City game canvas"></canvas>
+
+  <!-- ============ LOADING ============ -->
+  <div id="loading" class="screen loading-screen">
+    <div class="loader-logo">SUNSET<span>CITY</span></div>
+    <div class="loader-bar"><i></i></div>
+    <p>BUILDING THE CITY&hellip;</p>
+  </div>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="stat-row">
+        <div class="stat cash"><span class="lbl">CASH</span><b id="hudCash">$500</b></div>
+        <div class="stat score"><span class="lbl">SCORE</span><b id="hudScore">0</b></div>
+      </div>
+      <div class="health-wrap">
+        <div class="bar-label"><span>HEALTH</span><span id="healthText">100</span></div>
+        <div class="bar"><i id="healthFill"></i></div>
+      </div>
+      <div class="wanted-wrap">
+        <span class="lbl">WANTED</span>
+        <div id="wantedStars" class="stars">&#9734;&#9734;&#9734;&#9734;&#9734;</div>
+      </div>
+      <div id="missionTracker" class="mission-tracker hidden">
+        <div class="mt-head"><span id="missionTitle">MISSION</span><span id="missionTimer">00:00</span></div>
+        <div id="missionObjective">Objective</div>
+        <div class="mt-progress"><i id="missionProgress"></i></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div id="minimapWrap" title="Click to set a waypoint">
+        <canvas id="minimap" width="360" height="360"></canvas>
+        <div class="minimap-frame"></div>
+        <div id="clock">07:00</div>
+        <div id="weatherTag">CLEAR</div>
+      </div>
+      <div id="speedo" class="hidden">
+        <div class="speed-num"><b id="speedVal">0</b><span>KM/H</span></div>
+        <div class="speed-bar"><i id="speedFill"></i></div>
+        <div id="nitroWrap" class="nitro-wrap hidden"><span>NITRO</span><div class="bar small"><i id="nitroFill"></i></div></div>
+        <div id="vehicleName">SEDAN</div>
+      </div>
+    </div>
+
+    <div id="interactPrompt" class="hidden"><kbd>E</kbd><span id="promptText">Enter</span></div>
+    <div id="toasts"></div>
+    <div id="hint">WASD / ARROWS move &middot; SHIFT sprint / nitro &middot; SPACE handbrake &middot; E interact &middot; M map &middot; ESC pause</div>
+    <div id="wantedFlash"></div>
+    <div id="damageVignette"></div>
+  </div>
+
+  <!-- ============ MAIN MENU ============ -->
+  <div id="screenMenu" class="screen overlay menu-screen">
+    <div class="menu-bg-grid"></div>
+    <div class="menu-content">
+      <div class="logo">
+        <div class="logo-top">SUNSET</div>
+        <div class="logo-bottom">CITY</div>
+        <div class="logo-tag">PIXEL CRIME SIMULATOR</div>
+      </div>
+      <div class="menu-buttons">
+        <button id="btnContinue" class="btn primary hidden">CONTINUE RUN</button>
+        <button id="btnNew" class="btn primary">NEW GAME</button>
+        <button id="btnLeaderboard" class="btn">LEADERBOARD</button>
+        <button id="btnSettings" class="btn">SETTINGS</button>
+        <button id="btnHelp" class="btn">HOW TO PLAY</button>
+      </div>
+      <div class="menu-footer">
+        <span id="saveInfo">NO SAVE DATA</span>
+        <span>v1.0 &middot; 100% PROCEDURAL</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAUSE ============ -->
+  <div id="screenPause" class="screen overlay hidden">
+    <div class="panel narrow">
+      <h2>PAUSED</h2>
+      <div class="pause-stats">
+        <div><span>CASH</span><b id="pauseCash">$500</b></div>
+        <div><span>SCORE</span><b id="pauseScore">0</b></div>
+        <div><span>MISSIONS</span><b id="pauseMissions">0</b></div>
+      </div>
+      <div class="menu-buttons">
+        <button id="btnResume" class="btn primary">RESUME</button>
+        <button id="btnPauseMap" class="btn">CITY MAP</button>
+        <button id="btnPauseSettings" class="btn">SETTINGS</button>
+        <button id="btnRestart" class="btn danger">RESTART RUN</button>
+        <button id="btnQuit" class="btn">SAVE &amp; MAIN MENU</button>
+      </div>
+      <p class="panel-note">Progress autosaves every few seconds.</p>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div id="screenSettings" class="screen overlay hidden">
+    <div class="panel settings-panel">
+      <h2>SETTINGS</h2>
+      <div class="setting-row">
+        <label for="setMaster">MASTER VOLUME</label>
+        <input id="setMaster" type="range" min="0" max="100" value="80">
+        <span id="setMasterVal" class="setting-val">80</span>
+      </div>
+      <div class="setting-row">
+        <label for="setSfx">SOUND EFFECTS</label>
+        <input id="setSfx" type="range" min="0" max="100" value="80">
+        <span id="setSfxVal" class="setting-val">80</span>
+      </div>
+      <div class="setting-row">
+        <label for="setMusic">MUSIC</label>
+        <input id="setMusic" type="range" min="0" max="100" value="35">
+        <span id="setMusicVal" class="setting-val">35</span>
+      </div>
+      <div class="setting-row">
+        <label for="setDay">DAY LENGTH</label>
+        <input id="setDay" type="range" min="120" max="900" step="60" value="360">
+        <span id="setDayVal" class="setting-val">6 min</span>
+      </div>
+      <div class="setting-row toggle-row">
+        <label>SCREEN SHAKE</label>
+        <button id="setShake" class="toggle-btn" data-on="1">ON</button>
+      </div>
+      <div class="setting-row toggle-row">
+        <label>MINIMAP</label>
+        <button id="setMinimap" class="toggle-btn" data-on="1">ON</button>
+      </div>
+      <div class="setting-row toggle-row">
+        <label>DYNAMIC WEATHER</label>
+        <button id="setWeather" class="toggle-btn" data-on="1">ON</button>
+      </div>
+      <button id="btnSettingsBack" class="btn primary">BACK</button>
+    </div>
+  </div>
+
+  <!-- ============ LEADERBOARD ============ -->
+  <div id="screenLeaderboard" class="screen overlay hidden">
+    <div class="panel">
+      <h2>HIGH SCORES</h2>
+      <p class="panel-sub">Your best runs in Sunset City.</p>
+      <ol id="leaderboardList" class="leaderboard"></ol>
+      <button id="btnLeaderboardBack" class="btn primary">BACK</button>
+    </div>
+  </div>
+
+  <!-- ============ HELP ============ -->
+  <div id="screenHelp" class="screen overlay hidden">
+    <div class="panel help-panel">
+      <h2>HOW TO PLAY</h2>
+      <div class="help-grid">
+        <div class="help-block">
+          <h3>ON FOOT</h3>
+          <p><kbd>WASD</kbd> / <kbd>ARROWS</kbd> move</p>
+          <p><kbd>SHIFT</kbd> sprint</p>
+          <p><kbd>E</kbd> enter a vehicle / interact</p>
+        </div>
+        <div class="help-block">
+          <h3>DRIVING</h3>
+          <p><kbd>W</kbd> accelerate &middot; <kbd>S</kbd> brake / reverse</p>
+          <p><kbd>A</kbd> <kbd>D</kbd> steer &middot; <kbd>SPACE</kbd> handbrake</p>
+          <p><kbd>SHIFT</kbd> nitro (upgraded car)</p>
+          <p><kbd>H</kbd> horn &middot; <kbd>E</kbd> exit</p>
+        </div>
+        <div class="help-block">
+          <h3>THE CITY</h3>
+          <p>Take jobs at the glowing markers: deliveries, taxi fares, races and rescues.</p>
+          <p>Earn cash, tune your ride at the garage, and keep the police off your tail.</p>
+        </div>
+        <div class="help-block">
+          <h3>MAP &amp; MENUS</h3>
+          <p><kbd>M</kbd> city map &middot; click to set waypoint</p>
+          <p><kbd>ESC</kbd> pause &middot; <kbd>H</kbd> horn</p>
+          <p>Your run autosaves. Beat your high score!</p>
+        </div>
+      </div>
+      <button id="btnHelpBack" class="btn primary">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- ============ GARAGE ============ -->
+  <div id="screenGarage" class="screen overlay hidden">
+    <div class="panel garage-panel">
+      <h2>TURBO TUNING</h2>
+      <p class="panel-sub">Upgrade your personal ride. Max level 3 per part.</p>
+      <div class="garage-head"><span>YOUR CASH</span><b id="garageCash">$500</b></div>
+      <div id="upgradeList" class="upgrade-list"></div>
+      <button id="btnGarageClose" class="btn primary">BACK TO THE STREETS</button>
+    </div>
+  </div>
+
+  <!-- ============ CITY MAP ============ -->
+  <div id="screenMap" class="screen overlay hidden">
+    <div class="map-panel">
+      <div class="map-head">
+        <h2>CITY MAP</h2>
+        <span>CLICK TO SET WAYPOINT &middot; RIGHT-CLICK TO CLEAR</span>
+      </div>
+      <canvas id="bigmap" width="720" height="720"></canvas>
+      <div class="map-legend">
+        <span><i class="dot player"></i>YOU</span>
+        <span><i class="dot mission"></i>MISSION</span>
+        <span><i class="dot target"></i>TARGET</span>
+        <span><i class="dot garage"></i>GARAGE</span>
+        <span><i class="dot hospital"></i>HOSPITAL</span>
+        <span><i class="dot police"></i>POLICE</span>
+        <span><i class="dot waypoint"></i>WAYPOINT</span>
+      </div>
+      <button id="btnMapClose" class="btn primary">CLOSE MAP [M]</button>
+    </div>
+  </div>
+
+  <!-- ============ WASTED / BUSTED ============ -->
+  <div id="screenDead" class="screen overlay hidden dead-screen">
+    <h1 class="dead-title">WASTED</h1>
+    <p id="deadInfo">You were taken to the hospital.</p>
+    <button id="btnRespawn" class="btn primary">RESPAWN NOW</button>
+  </div>
+  <div id="screenBusted" class="screen overlay hidden busted-screen">
+    <h1 class="busted-title">BUSTED</h1>
+    <p id="bustedInfo">The cops got you.</p>
+    <button id="btnBustedRespawn" class="btn primary">PAY &amp; WALK</button>
+  </div>
+
+  <div id="flash"></div>
+  <div id="scanlines"></div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/save.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/city.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/vehicle.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Logs and local temp files
+*.log
+*.tmp
+.env
+
+# Dependencies (the game has none)
+node_modules/
